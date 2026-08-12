@@ -33,17 +33,17 @@ export const DAS_BUTTON_RECT = { x1: 36, y1: 92, x2: 36 + 196, y2: 92 + 34 };
 const s = StyleSheet.create({
   page: { fontFamily: "Inter", fontSize: 9.5, color: BLACK, backgroundColor: WHITE },
 
-  hero: { backgroundColor: BLACK, paddingHorizontal: 36, paddingTop: 30, paddingBottom: 28, flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start" },
+  hero: { backgroundColor: BLACK, paddingHorizontal: 36, paddingTop: 26, paddingBottom: 24, flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start" },
   heroEyebrow: { fontSize: 7.5, letterSpacing: 2.4, color: "#b3b3b3", textTransform: "uppercase", fontWeight: 600 },
   heroTitle: { fontSize: 22, color: WHITE, marginTop: 12, fontWeight: 700, lineHeight: 1.15 },
   heroMeta: { fontSize: 9, color: "#cccccc", marginTop: 10 },
   heroLogo: { width: 108, height: 42, objectFit: "contain" },
 
-  body: { paddingHorizontal: 36, paddingTop: 22, paddingBottom: 150 },
+  body: { paddingHorizontal: 36, paddingTop: 20, paddingBottom: 0 },
 
   sectionTitle: { fontSize: 8, letterSpacing: 2, textTransform: "uppercase", fontWeight: 700, color: BLACK },
   rule: { height: 1, backgroundColor: BLACK, marginTop: 6, marginBottom: 12 },
-  section: { marginBottom: 20 },
+  section: { marginBottom: 15 },
 
   cards: { flexDirection: "row", gap: 8 },
   card: { flex: 1, borderWidth: 1, borderColor: GREY_SOFT, padding: 10, minHeight: 66 },
@@ -62,7 +62,7 @@ const s = StyleSheet.create({
 
   note: { fontSize: 8.5, color: "#333333", lineHeight: 1.5, marginTop: 10 },
 
-  barsWrap: { flexDirection: "row", alignItems: "flex-end", height: 92, gap: 26, paddingLeft: 4 },
+  barsWrap: { flexDirection: "row", alignItems: "flex-end", height: 86, gap: 26, paddingLeft: 4 },
   barCol: { width: 96, alignItems: "center" },
   barValue: { fontSize: 8.5, fontWeight: 700, marginBottom: 4 },
   barLabel: { fontSize: 8, color: GREY, marginTop: 6, textTransform: "uppercase", letterSpacing: 0.8 },
@@ -158,7 +158,7 @@ export function ReportPDF({ rel, hasDas, origin }: ReportPDFProps) {
                 <Text style={s.kpiValue}>{fa == null ? "Não informado" : brl(fa)}</Text>
               </View>
               <View style={s.kpi}>
-                <Text style={s.kpiLabel}>Participação na base de cálculo</Text>
+                <Text style={s.kpiLabel}>Participação do mês</Text>
                 <Text style={s.kpiValue}>{i.participacao == null ? "Não informado" : pct(i.participacao)}</Text>
               </View>
             </View>
@@ -187,7 +187,7 @@ export function ReportPDF({ rel, hasDas, origin }: ReportPDFProps) {
           </View>
 
           {/* GUIA DAS */}
-          <View style={s.section}>
+          <View style={[s.section, { marginBottom: 0 }]}>
             <Text style={s.sectionTitle}>Guia DAS · Situação</Text>
             <View style={s.rule} />
             <View style={s.dasBox}>
