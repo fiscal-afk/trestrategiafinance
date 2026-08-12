@@ -1,10 +1,12 @@
-import { Document, Page, View, Text, StyleSheet, Font, Link } from "@react-pdf/renderer";
-import { brl, pct, ptDate, competenciaRange, monthLabel } from "@/lib/format";
+import { Document, Page, View, Text, Image, StyleSheet, Font } from "@react-pdf/renderer";
+import { brl, pct, ptDate, competenciaRange } from "@/lib/format";
+import { buildInsights, type ReportInput } from "@/lib/report-insights";
+import logoWhite from "@/assets/tr-logo-white.jpeg.asset.json";
+import logoBlack from "@/assets/tr-logo.asset.json";
 
 /**
- * Componente EXCLUSIVO de PDF — clean, corporativo, premium.
- * Sem Recharts, sem ResponsiveContainer, sem HTML/Tailwind.
- * Apenas primitivas do @react-pdf/renderer: Document/Page/View/Text.
+ * Relatório gerencial premium — preto e branco, A4, 1 página.
+ * Somente primitivas do @react-pdf/renderer (sem HTML/Recharts).
  */
 
 Font.register({
@@ -16,329 +18,222 @@ Font.register({
     { src: "https://fonts.gstatic.com/s/inter/v13/UcCO3FwrK3iLTeHuS_fvQtMwCp50KnMa1ZL7SUc.ttf", fontWeight: 700 },
   ],
 });
-Font.register({
-  family: "DMSerif",
-  src: "https://fonts.gstatic.com/s/dmserifdisplay/v15/-nFnOHM81r4j6k0gjAW3mujVU2B2K_d709jy92k.ttf",
-});
 
-const C = {
-  navy: "#0f1b3d",
-  navySoft: "#1e3a5f",
-  accent: "#3b6fa0",
-  accentSoft: "#7aa6cf",
-  bg: "#f6f8fb",
-  white: "#ffffff",
-  border: "#e3e8ef",
-  borderSoft: "#eef2f7",
-  text: "#0f172a",
-  muted: "#64748b",
-  mutedSoft: "#94a3b8",
-};
+const BLACK = "#000000";
+const WHITE = "#ffffff";
+const GREY = "#6b6b6b";
+const GREY_SOFT = "#d9d9d9";
+const GREY_BG = "#f4f4f4";
+
+/** Página A4 em pontos */
+export const PAGE_W = 595.28;
+export const PAGE_H = 841.89;
+/** Retângulo do botão "ACESSAR GUIA DAS" (coordenadas PDF, origem inferior-esquerda) */
+export const DAS_BUTTON_RECT = { x1: 36, y1: 92, x2: 36 + 196, y2: 92 + 34 };
 
 const s = StyleSheet.create({
-  page: { fontFamily: "Inter", fontSize: 10, color: C.text, backgroundColor: C.white },
+  page: { fontFamily: "Inter", fontSize: 9.5, color: BLACK, backgroundColor: WHITE },
 
-  // CAPA
-  cover: { flex: 1, backgroundColor: C.navy, color: C.white, padding: 56, justifyContent: "space-between" },
-  coverBrand: { fontSize: 9, letterSpacing: 4, color: C.accentSoft, textTransform: "uppercase", fontWeight: 600 },
-  coverDivider: { width: 60, height: 2, backgroundColor: C.accentSoft, marginTop: 18, marginBottom: 28 },
-  coverEyebrow: { fontSize: 10, letterSpacing: 2.5, color: C.accentSoft, textTransform: "uppercase", fontWeight: 600 },
-  coverTitle: { fontFamily: "DMSerif", fontSize: 38, color: C.white, marginTop: 12, lineHeight: 1.1 },
-  coverSub: { fontSize: 12, color: "#cdd9ec", marginTop: 18, lineHeight: 1.5 },
-  coverFootLabel: { fontSize: 8, letterSpacing: 2, color: C.accentSoft, textTransform: "uppercase" },
-  coverFootValue: { fontSize: 11, color: C.white, marginTop: 4, fontWeight: 500 },
+  hero: { backgroundColor: BLACK, paddingHorizontal: 36, paddingTop: 30, paddingBottom: 28, flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start" },
+  heroEyebrow: { fontSize: 7.5, letterSpacing: 2.4, color: "#b3b3b3", textTransform: "uppercase", fontWeight: 600 },
+  heroTitle: { fontSize: 22, color: WHITE, marginTop: 12, fontWeight: 700, lineHeight: 1.15 },
+  heroMeta: { fontSize: 9, color: "#cccccc", marginTop: 10 },
+  heroLogo: { width: 108, height: 42, objectFit: "contain" },
 
-  // PÁGINA CONTEÚDO
-  body: { padding: 40, paddingBottom: 60 },
-  pageHeader: { borderBottomWidth: 1, borderBottomColor: C.border, paddingBottom: 12, marginBottom: 20, flexDirection: "row", justifyContent: "space-between", alignItems: "flex-end" },
-  pageHeaderBrand: { fontSize: 8, letterSpacing: 2, color: C.muted, textTransform: "uppercase", fontWeight: 600 },
-  pageHeaderEmp: { fontFamily: "DMSerif", fontSize: 14, color: C.navy, marginTop: 2 },
-  pageHeaderRight: { fontSize: 9, color: C.muted, textAlign: "right" },
+  body: { paddingHorizontal: 36, paddingTop: 22, paddingBottom: 150 },
 
-  section: { marginBottom: 22 },
-  sectionEyebrow: { fontSize: 8, letterSpacing: 2, color: C.accent, textTransform: "uppercase", fontWeight: 700 },
-  sectionTitle: { fontFamily: "DMSerif", fontSize: 18, color: C.navy, marginTop: 4, marginBottom: 10 },
-  paragraph: { fontSize: 10, color: C.text, lineHeight: 1.6 },
+  sectionTitle: { fontSize: 8, letterSpacing: 2, textTransform: "uppercase", fontWeight: 700, color: BLACK },
+  rule: { height: 1, backgroundColor: BLACK, marginTop: 6, marginBottom: 12 },
+  section: { marginBottom: 20 },
 
-  // Cards financeiros
-  cardsRow: { flexDirection: "row", gap: 10, marginBottom: 4 },
-  card: { flex: 1, borderWidth: 1, borderColor: C.border, borderRadius: 8, padding: 12, backgroundColor: C.white },
-  cardAccent: { backgroundColor: C.navy, borderColor: C.navy },
-  cardLabel: { fontSize: 7.5, letterSpacing: 1.4, textTransform: "uppercase", color: C.muted, fontWeight: 600 },
-  cardLabelAccent: { color: "#9ab3d6" },
-  cardValue: { fontFamily: "DMSerif", fontSize: 17, color: C.navy, marginTop: 8 },
-  cardValueAccent: { color: C.white },
+  cards: { flexDirection: "row", gap: 8 },
+  card: { flex: 1, borderWidth: 1, borderColor: GREY_SOFT, padding: 10, minHeight: 66 },
+  cardDark: { backgroundColor: BLACK, borderColor: BLACK },
+  cardLabel: { fontSize: 6.5, letterSpacing: 1.2, textTransform: "uppercase", color: GREY, fontWeight: 600 },
+  cardLabelDark: { color: "#b3b3b3" },
+  cardValue: { fontSize: 14, fontWeight: 700, marginTop: 8, color: BLACK },
+  cardValueDark: { color: WHITE },
+  cardHint: { fontSize: 7.5, color: GREY, marginTop: 5 },
+  cardHintDark: { color: "#cccccc" },
 
-  // Tabela
-  table: { borderWidth: 1, borderColor: C.border, borderRadius: 8, overflow: "hidden" },
-  thead: { flexDirection: "row", backgroundColor: C.navy },
-  th: { paddingVertical: 10, paddingHorizontal: 12, fontSize: 9, color: C.white, fontWeight: 700, letterSpacing: 0.6, textTransform: "uppercase" },
-  tr: { flexDirection: "row", borderTopWidth: 1, borderTopColor: C.borderSoft, backgroundColor: C.white },
-  trAlt: { backgroundColor: C.bg },
-  td: { paddingVertical: 9, paddingHorizontal: 12, fontSize: 10, color: C.text },
+  kpiRow: { flexDirection: "row", gap: 8 },
+  kpi: { flex: 1, backgroundColor: GREY_BG, padding: 10 },
+  kpiLabel: { fontSize: 6.5, letterSpacing: 1.2, textTransform: "uppercase", color: GREY, fontWeight: 600 },
+  kpiValue: { fontSize: 13, fontWeight: 700, marginTop: 6 },
 
-  // Resumo analítico (linhas chave/valor)
-  kvRow: { flexDirection: "row", justifyContent: "space-between", paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: C.borderSoft },
-  kvKey: { fontSize: 10, color: C.muted },
-  kvVal: { fontSize: 10, color: C.navy, fontWeight: 600 },
+  note: { fontSize: 8.5, color: "#333333", lineHeight: 1.5, marginTop: 10 },
 
-  // Quote
-  quote: { marginTop: 8, padding: 22, backgroundColor: C.navy, borderRadius: 10 },
-  quoteText: { fontFamily: "DMSerif", fontSize: 15, color: C.white, textAlign: "center", lineHeight: 1.4 },
+  barsWrap: { flexDirection: "row", alignItems: "flex-end", height: 92, gap: 26, paddingLeft: 4 },
+  barCol: { width: 96, alignItems: "center" },
+  barValue: { fontSize: 8.5, fontWeight: 700, marginBottom: 4 },
+  barLabel: { fontSize: 8, color: GREY, marginTop: 6, textTransform: "uppercase", letterSpacing: 0.8 },
 
-  // Conclusão
-  conclusion: { padding: 18, backgroundColor: C.bg, borderRadius: 8, borderLeftWidth: 4, borderLeftColor: C.accent },
+  dasBox: { borderWidth: 1, borderColor: BLACK, padding: 14 },
+  dasRow: { flexDirection: "row", gap: 24, marginTop: 4 },
+  dasKey: { fontSize: 6.5, letterSpacing: 1.2, textTransform: "uppercase", color: GREY, fontWeight: 600 },
+  dasVal: { fontSize: 10.5, fontWeight: 700, marginTop: 4 },
 
-  // Footer
-  pageFooter: { position: "absolute", bottom: 24, left: 40, right: 40, flexDirection: "row", justifyContent: "space-between", borderTopWidth: 1, borderTopColor: C.border, paddingTop: 8 },
-  footerText: { fontSize: 8, color: C.mutedSoft, letterSpacing: 1, textTransform: "uppercase" },
+  button: { position: "absolute", left: 36, bottom: 92, width: 196, height: 34, backgroundColor: BLACK, alignItems: "center", justifyContent: "center" },
+  buttonText: { color: WHITE, fontSize: 9, fontWeight: 700, letterSpacing: 1.6 },
+  noButton: { position: "absolute", left: 36, bottom: 96, right: 36 },
+  noButtonText: { fontSize: 8.5, color: GREY },
+
+  footer: { position: "absolute", left: 36, right: 36, bottom: 30, borderTopWidth: 1, borderTopColor: GREY_SOFT, paddingTop: 12, flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
+  footerLogo: { width: 84, height: 30, objectFit: "contain" },
+  footerText: { fontSize: 7.5, color: GREY, letterSpacing: 0.8 },
 });
 
-type Cfg = { frase_mes: string; whatsapp_tr: string | null; area_cliente_tr: string | null; logo_tr: string | null };
-type Rel = {
-  competencia: string;
-  competencia_anterior: string | null;
-  faturamento_mensal: number;
-  faturamento_anual: number;
-  imposto: number;
-  aliquota: number;
-  vencimento: string | null;
-  faturamento_mes_anterior: number | null;
-  aliquota_anterior: number | null;
-  crescimento: number | null;
-  empresas: { razao_social: string; nome_fantasia: string | null; whatsapp: string | null; area_cliente: string | null; cnpj?: string };
+export type ReportPDFProps = {
+  rel: ReportInput & {
+    empresas: { razao_social: string; nome_fantasia?: string | null; cnpj?: string | null };
+  };
+  hasDas: boolean;
+  origin: string;
 };
 
-function PageFooter({ empresa, competencia }: { empresa: string; competencia: string }) {
-  return (
-    <View style={s.pageFooter} fixed>
-      <Text style={s.footerText}>TR Estratégia Empresarial · {empresa}</Text>
-      <Text style={s.footerText} render={({ pageNumber, totalPages }) => `${competenciaRange(competencia)}  ·  ${pageNumber}/${totalPages}`} />
-    </View>
-  );
+function abs(origin: string, url: string) {
+  return url.startsWith("http") ? url : `${origin}${url}`;
 }
 
-export function ReportPDF({ rel, cfg }: { rel: Rel; cfg: Cfg }) {
-  const empresa = rel.empresas.nome_fantasia || rel.empresas.razao_social;
-  const pctAnual = rel.faturamento_anual > 0 ? (Number(rel.faturamento_mensal) / Number(rel.faturamento_anual)) * 100 : 0;
-  const cresc = Number(rel.crescimento ?? 0);
-  const mesAtual = monthLabel(rel.competencia);
-  const mesAnterior = rel.competencia_anterior ? monthLabel(rel.competencia_anterior) : "Mês anterior";
+export function ReportPDF({ rel, hasDas, origin }: ReportPDFProps) {
+  const i = buildInsights(rel);
+  const razao = rel.empresas.razao_social;
+  const fm = Number(rel.faturamento_mensal ?? 0);
+  const fa = rel.faturamento_anual == null ? null : Number(rel.faturamento_anual);
+  const fant = rel.faturamento_mes_anterior == null ? null : Number(rel.faturamento_mes_anterior);
+  const maxBar = Math.max(fm, fant ?? 0, 1);
+  const h = (v: number) => Math.max(3, Math.round((v / maxBar) * 62));
 
   return (
-    <Document title={`Relatório TR — ${empresa} — ${rel.competencia}`} author="TR Estratégia Empresarial">
-      {/* ── CAPA ───────────────────────────────────────────────── */}
+    <Document title={`Relatório Gerencial — ${razao} — ${rel.competencia}`} author="TR Estratégia Empresarial">
       <Page size="A4" style={s.page}>
-        <View style={s.cover}>
-          <View>
-            <Text style={s.coverBrand}>TR Estratégia Empresarial</Text>
-            <View style={s.coverDivider} />
-            <Text style={s.coverEyebrow}>Relatório Financeiro</Text>
-            <Text style={s.coverTitle}>{empresa}</Text>
-            <Text style={s.coverSub}>
-              Análise da competência fiscal com base nas informações extraídas do PGDAS-D, consolidando indicadores de faturamento e carga tributária.
-            </Text>
+        {/* HERO */}
+        <View style={s.hero}>
+          <View style={{ flex: 1, paddingRight: 16 }}>
+            <Text style={s.heroEyebrow}>Relatório Gerencial · Simples Nacional</Text>
+            <Text style={s.heroTitle}>{razao}</Text>
+            <Text style={s.heroMeta}>Competência: {competenciaRange(rel.competencia)}</Text>
+            {rel.empresas.cnpj ? <Text style={s.heroMeta}>CNPJ: {rel.empresas.cnpj}</Text> : null}
           </View>
-          <View style={{ flexDirection: "row", gap: 40 }}>
-            <View>
-              <Text style={s.coverFootLabel}>Competência</Text>
-              <Text style={s.coverFootValue}>{competenciaRange(rel.competencia)}</Text>
-            </View>
-            {rel.empresas.cnpj ? (
-              <View>
-                <Text style={s.coverFootLabel}>CNPJ</Text>
-                <Text style={s.coverFootValue}>{rel.empresas.cnpj}</Text>
-              </View>
-            ) : null}
-            <View>
-              <Text style={s.coverFootLabel}>Emissão</Text>
-              <Text style={s.coverFootValue}>{ptDate(new Date())}</Text>
-            </View>
-          </View>
+          <Image style={s.heroLogo} src={abs(origin, logoWhite.url)} />
         </View>
-      </Page>
 
-      {/* ── PÁGINA 2 — RESUMO + CARDS + TABELA ─────────────────── */}
-      <Page size="A4" style={s.page}>
         <View style={s.body}>
-          <View style={s.pageHeader}>
-            <View>
-              <Text style={s.pageHeaderBrand}>Relatório Financeiro · {mesAtual}</Text>
-              <Text style={s.pageHeaderEmp}>{empresa}</Text>
-            </View>
-            <Text style={s.pageHeaderRight}>{competenciaRange(rel.competencia)}</Text>
-          </View>
-
-          {/* Resumo Executivo */}
+          {/* INDICADORES */}
           <View style={s.section}>
-            <Text style={s.sectionEyebrow}>01 · Resumo Executivo</Text>
-            <Text style={s.sectionTitle}>Visão geral do mês</Text>
-            <Text style={s.paragraph}>
-              Em {mesAtual}, {empresa} registrou faturamento de{" "}
-              <Text style={{ fontWeight: 700, color: C.navy }}>{brl(rel.faturamento_mensal)}</Text>, com DAS apurado de{" "}
-              <Text style={{ fontWeight: 700, color: C.navy }}>{brl(rel.imposto)}</Text> e alíquota efetiva de{" "}
-              <Text style={{ fontWeight: 700, color: C.navy }}>{pct(rel.aliquota)}</Text>. O faturamento mensal representa{" "}
-              <Text style={{ fontWeight: 700, color: C.navy }}>{pct(pctAnual)}</Text> do faturamento anual acumulado (RBT12) de{" "}
-              <Text style={{ fontWeight: 700, color: C.navy }}>{brl(rel.faturamento_anual)}</Text>.
-            </Text>
-          </View>
-
-          {/* Cards financeiros */}
-          <View style={s.section}>
-            <Text style={s.sectionEyebrow}>02 · Indicadores Financeiros</Text>
-            <Text style={s.sectionTitle}>Métricas do período</Text>
-            <View style={s.cardsRow}>
+            <Text style={s.sectionTitle}>Indicadores Financeiros</Text>
+            <View style={s.rule} />
+            <View style={s.cards}>
               <View style={s.card}>
                 <Text style={s.cardLabel}>Faturamento Mensal</Text>
-                <Text style={s.cardValue}>{brl(rel.faturamento_mensal)}</Text>
+                <Text style={s.cardValue}>{brl(fm)}</Text>
               </View>
               <View style={s.card}>
                 <Text style={s.cardLabel}>DAS Simples Nacional</Text>
-                <Text style={s.cardValue}>{brl(rel.imposto)}</Text>
+                <Text style={s.cardValue}>{rel.imposto == null ? "Não informado" : brl(rel.imposto)}</Text>
               </View>
-            </View>
-            <View style={{ ...s.cardsRow, marginTop: 10 }}>
               <View style={s.card}>
-                <Text style={s.cardLabel}>Vencimento DAS</Text>
-                <Text style={s.cardValue}>{ptDate(rel.vencimento)}</Text>
+                <Text style={s.cardLabel}>{i.vencimento.label}</Text>
+                <Text style={s.cardValue}>{rel.vencimento ? ptDate(rel.vencimento) : "Não informado"}</Text>
+                <Text style={s.cardHint}>{i.vencimento.detalhe}</Text>
               </View>
-              <View style={{ ...s.card, ...s.cardAccent }}>
-                <Text style={{ ...s.cardLabel, ...s.cardLabelAccent }}>Alíquota Efetiva</Text>
-                <Text style={{ ...s.cardValue, ...s.cardValueAccent }}>{pct(rel.aliquota)}</Text>
+              <View style={[s.card, s.cardDark]}>
+                <Text style={[s.cardLabel, s.cardLabelDark]}>Alíquota Efetiva</Text>
+                <Text style={[s.cardValue, s.cardValueDark]}>{rel.aliquota == null ? "Não informado" : pct(rel.aliquota)}</Text>
+                {i.faixaTexto ? <Text style={[s.cardHint, s.cardHintDark]}>{i.faixaTexto}</Text> : null}
               </View>
             </View>
           </View>
 
-          {/* Tabela Tributária */}
+          {/* RBT12 */}
           <View style={s.section}>
-            <Text style={s.sectionEyebrow}>03 · Demonstrativo Tributário</Text>
-            <Text style={s.sectionTitle}>Detalhamento</Text>
-            <View style={s.table}>
-              <View style={s.thead}>
-                <Text style={{ ...s.th, flex: 2 }}>Descrição</Text>
-                <Text style={{ ...s.th, flex: 1, textAlign: "right" }}>Valor</Text>
+            <Text style={s.sectionTitle}>Faturamento Acumulado · RBT12</Text>
+            <View style={s.rule} />
+            <View style={s.kpiRow}>
+              <View style={s.kpi}>
+                <Text style={s.kpiLabel}>Receita do mês</Text>
+                <Text style={s.kpiValue}>{brl(fm)}</Text>
               </View>
-              <Row label="Faturamento do mês" value={brl(rel.faturamento_mensal)} />
-              <Row label="Faturamento anual (RBT12)" value={brl(rel.faturamento_anual)} alt />
-              <Row label="Representatividade mensal" value={pct(pctAnual)} />
-              <Row label="DAS Simples Nacional" value={brl(rel.imposto)} alt />
-              <Row label="Alíquota efetiva" value={pct(rel.aliquota)} />
-              <Row label="Vencimento" value={ptDate(rel.vencimento)} alt />
+              <View style={s.kpi}>
+                <Text style={s.kpiLabel}>Receita acumulada 12 meses</Text>
+                <Text style={s.kpiValue}>{fa == null ? "Não informado" : brl(fa)}</Text>
+              </View>
+              <View style={s.kpi}>
+                <Text style={s.kpiLabel}>Participação na base de cálculo</Text>
+                <Text style={s.kpiValue}>{i.participacao == null ? "Não informado" : pct(i.participacao)}</Text>
+              </View>
             </View>
-          </View>
-        </View>
-        <PageFooter empresa={empresa} competencia={rel.competencia} />
-      </Page>
-
-      {/* ── PÁGINA 3 — ANÁLISE + CONCLUSÃO ─────────────────────── */}
-      <Page size="A4" style={s.page}>
-        <View style={s.body}>
-          <View style={s.pageHeader}>
-            <View>
-              <Text style={s.pageHeaderBrand}>Análise Financeira · {mesAtual}</Text>
-              <Text style={s.pageHeaderEmp}>{empresa}</Text>
-            </View>
-            <Text style={s.pageHeaderRight}>{competenciaRange(rel.competencia)}</Text>
+            <Text style={s.note}>{i.rbt12Texto}</Text>
           </View>
 
-          {/* Análise Financeira (resumo textual + tabela comparativa) */}
+          {/* COMPARAÇÃO MENSAL */}
           <View style={s.section}>
-            <Text style={s.sectionEyebrow}>04 · Análise Financeira</Text>
-            <Text style={s.sectionTitle}>Comparativo mensal</Text>
-
-            {rel.faturamento_mes_anterior != null ? (
-              <>
-                <View style={{ ...s.table, marginBottom: 12 }}>
-                  <View style={s.thead}>
-                    <Text style={{ ...s.th, flex: 2 }}>Competência</Text>
-                    <Text style={{ ...s.th, flex: 1, textAlign: "right" }}>Faturamento</Text>
-                  </View>
-                  <Row label={mesAnterior} value={brl(rel.faturamento_mes_anterior)} />
-                  <Row label={mesAtual} value={brl(rel.faturamento_mensal)} alt highlight />
+            <Text style={s.sectionTitle}>Comparação Mensal</Text>
+            <View style={s.rule} />
+            <View style={s.barsWrap}>
+              {fant != null ? (
+                <View style={s.barCol}>
+                  <Text style={s.barValue}>{brl(fant)}</Text>
+                  <View style={{ width: 78, height: h(fant), backgroundColor: GREY_SOFT }} />
+                  <Text style={s.barLabel}>{i.mesAnterior ?? "Anterior"}</Text>
                 </View>
-                <Text style={s.paragraph}>
-                  Comparado a {mesAnterior} ({brl(rel.faturamento_mes_anterior)}), o faturamento de {mesAtual} apresentou{" "}
-                  <Text style={{ fontWeight: 700, color: cresc >= 0 ? "#15803d" : "#b91c1c" }}>
-                    {cresc >= 0 ? "crescimento" : "redução"} de {pct(Math.abs(cresc))}
-                  </Text>.
-                </Text>
-              </>
-            ) : (
-              <Text style={s.paragraph}>Sem competência anterior disponível para comparação.</Text>
-            )}
-          </View>
-
-          {/* Observações */}
-          <View style={s.section}>
-            <Text style={s.sectionEyebrow}>05 · Observações</Text>
-            <Text style={s.sectionTitle}>Pontos relevantes</Text>
-            <View style={s.kvRow}>
-              <Text style={s.kvKey}>Regime tributário</Text>
-              <Text style={s.kvVal}>Simples Nacional</Text>
-            </View>
-            <View style={s.kvRow}>
-              <Text style={s.kvKey}>Fonte dos dados</Text>
-              <Text style={s.kvVal}>PGDAS-D · Receita Federal</Text>
-            </View>
-            <View style={s.kvRow}>
-              <Text style={s.kvKey}>Data de emissão</Text>
-              <Text style={s.kvVal}>{ptDate(new Date())}</Text>
-            </View>
-            <View style={s.kvRow}>
-              <Text style={s.kvKey}>Próximo vencimento DAS</Text>
-              <Text style={s.kvVal}>{ptDate(rel.vencimento)}</Text>
-            </View>
-          </View>
-
-          {/* Conclusão */}
-          <View style={s.section}>
-            <Text style={s.sectionEyebrow}>06 · Conclusão</Text>
-            <Text style={s.sectionTitle}>Recomendações</Text>
-            <View style={s.conclusion}>
-              <Text style={s.paragraph}>
-                O período analisado consolida {brl(rel.faturamento_mensal)} de receita e {brl(rel.imposto)} de obrigação tributária.
-                A carga efetiva de {pct(rel.aliquota)} mantém-se dentro do enquadramento do Simples Nacional. Recomendamos atenção ao
-                vencimento do DAS em {ptDate(rel.vencimento)} para evitar acréscimos legais.
-              </Text>
-            </View>
-          </View>
-
-          {/* Frase do mês */}
-          <View style={s.quote}>
-            <Text style={s.quoteText}>"{cfg.frase_mes}"</Text>
-          </View>
-
-          {/* Contato */}
-          <View style={{ marginTop: 18, flexDirection: "row", justifyContent: "space-between" }}>
-            {cfg.whatsapp_tr ? (
-              <View>
-                <Text style={s.coverFootLabel}>WhatsApp</Text>
-                <Link src={`https://wa.me/${cfg.whatsapp_tr.replace(/\D/g, "")}`} style={{ ...s.kvVal, color: C.accent, marginTop: 4 }}>
-                  {cfg.whatsapp_tr}
-                </Link>
+              ) : null}
+              <View style={s.barCol}>
+                <Text style={s.barValue}>{brl(fm)}</Text>
+                <View style={{ width: 78, height: h(fm), backgroundColor: BLACK }} />
+                <Text style={s.barLabel}>{i.mesAtual}</Text>
               </View>
-            ) : null}
-            {cfg.area_cliente_tr ? (
-              <View>
-                <Text style={s.coverFootLabel}>Área do Cliente</Text>
-                <Link src={cfg.area_cliente_tr} style={{ ...s.kvVal, color: C.accent, marginTop: 4 }}>
-                  Acessar portal
-                </Link>
+            </View>
+            <Text style={s.note}>{i.comparacaoTexto}</Text>
+          </View>
+
+          {/* GUIA DAS */}
+          <View style={s.section}>
+            <Text style={s.sectionTitle}>Guia DAS · Situação</Text>
+            <View style={s.rule} />
+            <View style={s.dasBox}>
+              <View style={s.dasRow}>
+                <View style={{ flex: 1 }}>
+                  <Text style={s.dasKey}>Competência</Text>
+                  <Text style={s.dasVal}>{i.mesAtual}</Text>
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text style={s.dasKey}>Valor</Text>
+                  <Text style={s.dasVal}>{rel.imposto == null ? "Não informado" : brl(rel.imposto)}</Text>
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text style={s.dasKey}>Vencimento</Text>
+                  <Text style={s.dasVal}>{rel.vencimento ? ptDate(rel.vencimento) : "Não informado"}</Text>
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text style={s.dasKey}>Situação</Text>
+                  <Text style={s.dasVal}>{i.vencimento.detalhe}</Text>
+                </View>
               </View>
-            ) : null}
+              <Text style={s.note}>{i.dasTexto}</Text>
+            </View>
           </View>
         </View>
-        <PageFooter empresa={empresa} competencia={rel.competencia} />
+
+        {/* BOTÃO / AVISO */}
+        {hasDas ? (
+          <View style={s.button}>
+            <Text style={s.buttonText}>ACESSAR GUIA DAS</Text>
+          </View>
+        ) : (
+          <View style={s.noButton}>
+            <Text style={s.noButtonText}>A guia DAS não foi disponibilizada nos documentos enviados.</Text>
+          </View>
+        )}
+
+        {/* RODAPÉ */}
+        <View style={s.footer}>
+          <Image style={s.footerLogo} src={abs(origin, logoBlack.url)} />
+          <Text style={s.footerText}>Relatório gerencial · uso interno do cliente</Text>
+        </View>
       </Page>
     </Document>
   );
 }
 
-function Row({ label, value, alt, highlight }: { label: string; value: string; alt?: boolean; highlight?: boolean }) {
-  return (
-    <View style={{ ...s.tr, ...(alt ? s.trAlt : {}) }}>
-      <Text style={{ ...s.td, flex: 2, fontWeight: highlight ? 700 : 400, color: highlight ? C.navy : C.text }}>{label}</Text>
-      <Text style={{ ...s.td, flex: 1, textAlign: "right", fontWeight: highlight ? 700 : 500, color: highlight ? C.navy : C.text }}>{value}</Text>
-    </View>
-  );
-}
+export default ReportPDF;
