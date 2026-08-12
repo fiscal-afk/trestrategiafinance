@@ -86,6 +86,10 @@ export function buildInsights(r: ReportInput, today = new Date()): Insights {
       };
   }
 
+  if (imp != null && imp <= 0 && vencimento.tipo !== "pago") {
+    vencimento = { tipo: "sem_info", label: "Vencimento DAS", detalhe: "Sem DAS a recolher" };
+  }
+
   // ── RBT12 ───────────────────────────────────────────────
   let rbt12Texto: string;
   if (fa == null || fa <= 0) {
