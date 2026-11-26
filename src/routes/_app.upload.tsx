@@ -13,11 +13,19 @@ import {
   detectDocType,
   extractPgdasFields,
   extractCnpj,
+  extractCompetencia,
   extractDasVencimento,
   formatCnpj,
   type DocType,
   type PgdasFields,
 } from "@/lib/pgdas-parser";
+import {
+  computeApuracaoStatus,
+  computeFileHash,
+  syncApuracaoFromUpload,
+  STATUS_COR_META,
+  type UploadedDocInput,
+} from "@/lib/apuracao-rules";
 
 export const Route = createFileRoute("/_app/upload")({
   head: () => ({ meta: [{ title: "Upload de Documentos — TR Estratégia Empresarial" }] }),
@@ -30,6 +38,8 @@ type ParsedFile = {
   status: "parsing" | "ready" | "error";
   docType?: DocType;
   cnpj?: string | null;
+  competencia?: string | null;
+  fileHash?: string;
   fields?: PgdasFields;
   dasVencimento?: string | null;
   error?: string;
@@ -65,8 +75,26 @@ function UploadPage() {
   }, [empresas]);
 
   const pgdasParsed = files.find((f) => f.docType === "pgdas" && f.status === "ready");
-  const matchedEmpresa = pgdasParsed?.cnpj ? empresasByCnpj.get(pgdasParsed.cnpj) : undefined;
+  const firstReadyWithCnpj = pgdasParsed ?? files.find((f) => f.status === "ready" && f.cnpj);
+  const matchedEmpresa = firstReadyWithCnpj?.cnpj ? empresasByCnpj.get(firstReadyWithCnpj.cnpj) : undefined;
   const extractionErrors = pgdasParsed?.fields?.inconsistencias ?? [];
+
+  const previewApuracao = useMemo(() => {
+    const ready = files.filter((f) => f.status === "ready");
+    if (ready.length === 0) return null;
+    const tem_pgdas = ready.some((f) => f.docType === "pgdas");
+    const tem_recibo = ready.some((f) => f.docType === "recibo");
+    const tem_das = ready.some((f) => f.docType === "das");
+    const valor_debito = pgdasParsed?.fields?.imposto ?? null;
+    return computeApuracaoStatus({
+      tem_pgdas,
+      tem_recibo,
+      tem_das,
+      valor_debito,
+      etapa_importacao_dominio: false,
+      etapa_envio_cliente: false,
+    });
+  }, [files, pgdasParsed]);
 
   const onDrop = useCallback(async (accepted: File[]) => {
     const incoming: ParsedFile[] = accepted.map((f) => ({
@@ -78,14 +106,17 @@ function UploadPage() {
 
     for (const item of incoming) {
       try {
-        const text = await pdfToText(item.file);
+        const [text, fileHash] = await Promise.all([pdfToText(item.file), computeFileHash(item.file)]);
         const docType = detectDocType(text);
         const cnpj = extractCnpj(text);
         const fields = docType === "pgdas" ? extractPgdasFields(text) : undefined;
+        const competencia = fields?.competencia ?? extractCompetencia(text);
         const dasVencimento = docType === "das" ? extractDasVencimento(text) : null;
         setFiles((prev) =>
           prev.map((p) =>
-            p.id === item.id ? { ...p, status: "ready", docType, cnpj: fields?.cnpj ?? cnpj, fields, dasVencimento } : p,
+            p.id === item.id
+              ? { ...p, status: "ready", docType, cnpj: fields?.cnpj ?? cnpj, competencia, fileHash, fields, dasVencimento }
+              : p,
           ),
         );
       } catch (err) {
@@ -116,13 +147,19 @@ function UploadPage() {
       const empresa_id = matchedEmpresa.id;
 
       // Upload all files
-      const uploads: { tipo: DocType; path: string; nome: string }[] = [];
+      const uploads: UploadedDocInput[] = [];
       for (const f of files) {
         if (f.status !== "ready" || !f.docType) continue;
         const path = `${empresa_id}/${f.docType}/${Date.now()}-${f.file.name}`;
         const { error } = await supabase.storage.from("documentos").upload(path, f.file);
         if (error) throw new Error(`Falha ao enviar ${f.file.name}: ${error.message}`);
-        uploads.push({ tipo: f.docType, path, nome: f.file.name });
+        uploads.push({
+          tipo: f.docType,
+          path,
+          nome: f.file.name,
+          fileHash: f.fileHash ?? (await computeFileHash(f.file)),
+          extraido: f.docType === "pgdas" ? (f.fields as unknown as Record<string, unknown>) : null,
+        });
       }
 
       const ext = pgdasParsed.fields;
@@ -159,18 +196,22 @@ function UploadPage() {
         .single();
       if (relErr) throw relErr;
 
-      // Save documentos
-      if (uploads.length) {
-        await supabase.from("documentos").insert(
-          uploads.map((u) => ({
-            empresa_id,
-            relatorio_id: rel.id,
-            tipo: u.tipo,
-            arquivo: u.path,
-            nome_arquivo: u.nome,
-            extraido: u.tipo === "pgdas" ? (ext as any) : null,
-          })),
-        );
+      const compFinal = ext.competencia ?? new Date().toISOString().slice(0, 10);
+
+      // Salva documentos (anti-duplicidade + histórico de substituição) e atualiza Controle de Apurações Fiscais
+      const syncRes = await syncApuracaoFromUpload({
+        empresaId: empresa_id,
+        competencia: compFinal,
+        relatorioId: rel.id,
+        valorDebito: ext.imposto ?? null,
+        vencimento: vencimentoFinal,
+        uploads,
+      });
+      if (syncRes.skippedDuplicates.length > 0) {
+        toast.info(`Arquivo(s) duplicado(s) ignorado(s): ${syncRes.skippedDuplicates.join(", ")}`);
+      }
+      if (syncRes.replacedDocs.length > 0) {
+        toast.info(`Documento(s) substituído(s) com histórico: ${syncRes.replacedDocs.join(", ")}`);
       }
 
       // Compare with previous
@@ -254,7 +295,49 @@ function UploadPage() {
     onError: (e) => toast.error((e as Error).message),
   });
 
+  const syncOnly = useMutation({
+    mutationFn: async () => {
+      const ready = files.filter((f) => f.status === "ready" && f.docType);
+      if (ready.length === 0) throw new Error("Envie ao menos um PDF válido.");
+      if (!matchedEmpresa) throw new Error("Empresa não encontrada pelo CNPJ — cadastre primeiro.");
+      const comp = ready.find((f) => f.competencia)?.competencia;
+      if (!comp) throw new Error("Competência não identificada nos PDFs.");
+
+      const uploads: UploadedDocInput[] = [];
+      for (const f of ready) {
+        const path = `${matchedEmpresa.id}/${f.docType}/${Date.now()}-${f.file.name}`;
+        const { error } = await supabase.storage.from("documentos").upload(path, f.file);
+        if (error) throw new Error(`Falha ao enviar ${f.file.name}: ${error.message}`);
+        uploads.push({
+          tipo: f.docType!,
+          path,
+          nome: f.file.name,
+          fileHash: f.fileHash ?? (await computeFileHash(f.file)),
+          extraido: f.docType === "pgdas" ? (f.fields as unknown as Record<string, unknown>) : null,
+        });
+      }
+      const dasVenc = ready.find((f) => f.docType === "das" && f.dasVencimento)?.dasVencimento ?? null;
+      return syncApuracaoFromUpload({
+        empresaId: matchedEmpresa.id,
+        competencia: comp,
+        relatorioId: null,
+        valorDebito: pgdasParsed?.fields?.imposto ?? null,
+        vencimento: dasVenc,
+        uploads,
+      });
+    },
+    onSuccess: (res) => {
+      toast.success("Controle de apuração atualizado!");
+      if (res.skippedDuplicates.length > 0) {
+        toast.info(`Duplicado(s) ignorado(s): ${res.skippedDuplicates.join(", ")}`);
+      }
+      navigate({ to: "/apuracoes" });
+    },
+    onError: (e) => toast.error((e as Error).message),
+  });
+
   const canGenerate = !!pgdasParsed && !!matchedEmpresa && extractionErrors.length === 0 && !generate.isPending;
+  const canSyncOnly = !pgdasParsed && !!matchedEmpresa && files.some((f) => f.status === "ready" && f.competencia) && !syncOnly.isPending;
   const anyParsing = files.some((f) => f.status === "parsing");
 
   return (
@@ -353,6 +436,32 @@ function UploadPage() {
               <Metric label="Alíquota Efetiva" value={pct(pgdasParsed.fields.aliquota)} highlight />
               <Metric label="Vencimento" value={pgdasParsed.fields.vencimento ? ptDate(pgdasParsed.fields.vencimento) : "—"} />
             </div>
+
+            {previewApuracao && (
+              <div className="mt-5 flex items-center justify-between flex-wrap gap-3 rounded-xl border p-4 bg-muted/20">
+                <div className="flex items-center gap-2.5">
+                  <span className={`h-3 w-3 rounded-full shrink-0 ${STATUS_COR_META[previewApuracao.status_cor].dot}`} />
+                  <div>
+                    <p className="text-sm font-medium text-foreground">
+                      Checkpoint Fiscal:{" "}
+                      {previewApuracao.resultado === "com_imposto"
+                        ? "COM IMPOSTO"
+                        : previewApuracao.resultado === "sem_imposto"
+                          ? "SEM IMPOSTO"
+                          : "PENDENTE"}
+                      {" · "}
+                      {previewApuracao.documentacao_completa ? "Documentação completa" : "Documentação incompleta"}
+                    </p>
+                    {previewApuracao.documentacao_incompleta_motivo && (
+                      <p className="text-xs text-amber-700 mt-0.5">{previewApuracao.documentacao_incompleta_motivo}</p>
+                    )}
+                  </div>
+                </div>
+                <span className={`text-xs font-medium px-2.5 py-1 rounded-full border ${STATUS_COR_META[previewApuracao.status_cor].badge}`}>
+                  {STATUS_COR_META[previewApuracao.status_cor].label}
+                </span>
+              </div>
+            )}
           </CardContent>
         </Card>
       )}
@@ -362,6 +471,15 @@ function UploadPage() {
           <span className="text-sm text-muted-foreground inline-flex items-center gap-2">
             <Loader2 className="h-4 w-4 animate-spin" /> Lendo PDFs…
           </span>
+        )}
+        {canSyncOnly && (
+          <Button size="lg" variant="outline" onClick={() => syncOnly.mutate()} disabled={syncOnly.isPending}>
+            {syncOnly.isPending ? (
+              <><Loader2 className="h-4 w-4 mr-2 animate-spin" /> Atualizando apuração…</>
+            ) : (
+              <>Atualizar Controle Fiscal</>
+            )}
+          </Button>
         )}
         <Button size="lg" disabled={!canGenerate} onClick={() => generate.mutate()}>
           {generate.isPending ? (

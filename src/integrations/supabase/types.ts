@@ -14,6 +14,153 @@ export type Database = {
   }
   public: {
     Tables: {
+      apuracoes_fiscais: {
+        Row: {
+          canal_envio: string | null
+          competencia: string
+          created_at: string
+          documentacao_completa: boolean
+          documentacao_incompleta_motivo: string | null
+          empresa_id: string
+          etapa_apuracao_realizada: boolean
+          etapa_apuracao_realizada_em: string | null
+          etapa_documentos_baixados: boolean
+          etapa_documentos_baixados_em: string | null
+          etapa_envio_cliente: boolean
+          etapa_envio_cliente_em: string | null
+          etapa_importacao_dominio: boolean
+          etapa_importacao_dominio_em: string | null
+          etapa_lembrete_enviado: boolean
+          etapa_lembrete_enviado_em: string | null
+          id: string
+          relatorio_id: string | null
+          resultado: string
+          status_cor: string
+          tem_das: boolean
+          tem_pgdas: boolean
+          tem_recibo: boolean
+          updated_at: string
+          valor_debito: number | null
+          vencimento: string | null
+        }
+        Insert: {
+          canal_envio?: string | null
+          competencia: string
+          created_at?: string
+          documentacao_completa?: boolean
+          documentacao_incompleta_motivo?: string | null
+          empresa_id: string
+          etapa_apuracao_realizada?: boolean
+          etapa_apuracao_realizada_em?: string | null
+          etapa_documentos_baixados?: boolean
+          etapa_documentos_baixados_em?: string | null
+          etapa_envio_cliente?: boolean
+          etapa_envio_cliente_em?: string | null
+          etapa_importacao_dominio?: boolean
+          etapa_importacao_dominio_em?: string | null
+          etapa_lembrete_enviado?: boolean
+          etapa_lembrete_enviado_em?: string | null
+          id?: string
+          relatorio_id?: string | null
+          resultado?: string
+          status_cor?: string
+          tem_das?: boolean
+          tem_pgdas?: boolean
+          tem_recibo?: boolean
+          updated_at?: string
+          valor_debito?: number | null
+          vencimento?: string | null
+        }
+        Update: {
+          canal_envio?: string | null
+          competencia?: string
+          created_at?: string
+          documentacao_completa?: boolean
+          documentacao_incompleta_motivo?: string | null
+          empresa_id?: string
+          etapa_apuracao_realizada?: boolean
+          etapa_apuracao_realizada_em?: string | null
+          etapa_documentos_baixados?: boolean
+          etapa_documentos_baixados_em?: string | null
+          etapa_envio_cliente?: boolean
+          etapa_envio_cliente_em?: string | null
+          etapa_importacao_dominio?: boolean
+          etapa_importacao_dominio_em?: string | null
+          etapa_lembrete_enviado?: boolean
+          etapa_lembrete_enviado_em?: string | null
+          id?: string
+          relatorio_id?: string | null
+          resultado?: string
+          status_cor?: string
+          tem_das?: boolean
+          tem_pgdas?: boolean
+          tem_recibo?: boolean
+          updated_at?: string
+          valor_debito?: number | null
+          vencimento?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "apuracoes_fiscais_empresa_id_fkey"
+            columns: ["empresa_id"]
+            isOneToOne: false
+            referencedRelation: "empresas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "apuracoes_fiscais_relatorio_id_fkey"
+            columns: ["relatorio_id"]
+            isOneToOne: false
+            referencedRelation: "relatorios"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      apuracoes_historico: {
+        Row: {
+          acao: string
+          apuracao_id: string
+          competencia: string
+          created_at: string
+          detalhes: Json | null
+          empresa_id: string
+          id: string
+        }
+        Insert: {
+          acao: string
+          apuracao_id: string
+          competencia: string
+          created_at?: string
+          detalhes?: Json | null
+          empresa_id: string
+          id?: string
+        }
+        Update: {
+          acao?: string
+          apuracao_id?: string
+          competencia?: string
+          created_at?: string
+          detalhes?: Json | null
+          empresa_id?: string
+          id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "apuracoes_historico_apuracao_id_fkey"
+            columns: ["apuracao_id"]
+            isOneToOne: false
+            referencedRelation: "apuracoes_fiscais"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "apuracoes_historico_empresa_id_fkey"
+            columns: ["empresa_id"]
+            isOneToOne: false
+            referencedRelation: "empresas"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       checklist_tarefa: {
         Row: {
           arquivo_url: string | null
@@ -82,32 +229,44 @@ export type Database = {
       documentos: {
         Row: {
           arquivo: string
+          ativo: boolean
+          competencia: string | null
           created_at: string
           empresa_id: string
           extraido: Json | null
+          file_hash: string | null
           id: string
           nome_arquivo: string | null
           relatorio_id: string | null
+          substituido_em: string | null
           tipo: string
         }
         Insert: {
           arquivo: string
+          ativo?: boolean
+          competencia?: string | null
           created_at?: string
           empresa_id: string
           extraido?: Json | null
+          file_hash?: string | null
           id?: string
           nome_arquivo?: string | null
           relatorio_id?: string | null
+          substituido_em?: string | null
           tipo: string
         }
         Update: {
           arquivo?: string
+          ativo?: boolean
+          competencia?: string | null
           created_at?: string
           empresa_id?: string
           extraido?: Json | null
+          file_hash?: string | null
           id?: string
           nome_arquivo?: string | null
           relatorio_id?: string | null
+          substituido_em?: string | null
           tipo?: string
         }
         Relationships: [

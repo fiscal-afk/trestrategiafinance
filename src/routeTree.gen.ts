@@ -17,6 +17,7 @@ import { Route as AppTarefasRouteImport } from './routes/_app.tarefas'
 import { Route as AppEmpresasRouteImport } from './routes/_app.empresas'
 import { Route as AppDashboardRouteImport } from './routes/_app.dashboard'
 import { Route as AppConfiguracoesRouteImport } from './routes/_app.configuracoes'
+import { Route as AppApuracoesRouteImport } from './routes/_app.apuracoes'
 import { Route as AppTarefasIndexRouteImport } from './routes/_app.tarefas.index'
 import { Route as AppTarefasRecorrentesRouteImport } from './routes/_app.tarefas.recorrentes'
 import { Route as AppRelatoriosIdRouteImport } from './routes/_app.relatorios.$id'
@@ -60,6 +61,11 @@ const AppConfiguracoesRoute = AppConfiguracoesRouteImport.update({
   path: '/configuracoes',
   getParentRoute: () => AppRoute,
 } as any)
+const AppApuracoesRoute = AppApuracoesRouteImport.update({
+  id: '/apuracoes',
+  path: '/apuracoes',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppTarefasIndexRoute = AppTarefasIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -79,6 +85,7 @@ const AppRelatoriosIdRoute = AppRelatoriosIdRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/login': typeof LoginRoute
+  '/apuracoes': typeof AppApuracoesRoute
   '/configuracoes': typeof AppConfiguracoesRoute
   '/dashboard': typeof AppDashboardRoute
   '/empresas': typeof AppEmpresasRoute
@@ -91,6 +98,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/login': typeof LoginRoute
+  '/apuracoes': typeof AppApuracoesRoute
   '/configuracoes': typeof AppConfiguracoesRoute
   '/dashboard': typeof AppDashboardRoute
   '/empresas': typeof AppEmpresasRoute
@@ -104,6 +112,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/_app': typeof AppRouteWithChildren
   '/login': typeof LoginRoute
+  '/_app/apuracoes': typeof AppApuracoesRoute
   '/_app/configuracoes': typeof AppConfiguracoesRoute
   '/_app/dashboard': typeof AppDashboardRoute
   '/_app/empresas': typeof AppEmpresasRoute
@@ -118,6 +127,7 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/login'
+    | '/apuracoes'
     | '/configuracoes'
     | '/dashboard'
     | '/empresas'
@@ -130,6 +140,7 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/login'
+    | '/apuracoes'
     | '/configuracoes'
     | '/dashboard'
     | '/empresas'
@@ -142,6 +153,7 @@ export interface FileRouteTypes {
     | '/'
     | '/_app'
     | '/login'
+    | '/_app/apuracoes'
     | '/_app/configuracoes'
     | '/_app/dashboard'
     | '/_app/empresas'
@@ -216,6 +228,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppConfiguracoesRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/apuracoes': {
+      id: '/_app/apuracoes'
+      path: '/apuracoes'
+      fullPath: '/apuracoes'
+      preLoaderRoute: typeof AppApuracoesRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/tarefas/': {
       id: '/_app/tarefas/'
       path: '/'
@@ -255,6 +274,7 @@ const AppTarefasRouteWithChildren = AppTarefasRoute._addFileChildren(
 )
 
 interface AppRouteChildren {
+  AppApuracoesRoute: typeof AppApuracoesRoute
   AppConfiguracoesRoute: typeof AppConfiguracoesRoute
   AppDashboardRoute: typeof AppDashboardRoute
   AppEmpresasRoute: typeof AppEmpresasRoute
@@ -264,6 +284,7 @@ interface AppRouteChildren {
 }
 
 const AppRouteChildren: AppRouteChildren = {
+  AppApuracoesRoute: AppApuracoesRoute,
   AppConfiguracoesRoute: AppConfiguracoesRoute,
   AppDashboardRoute: AppDashboardRoute,
   AppEmpresasRoute: AppEmpresasRoute,

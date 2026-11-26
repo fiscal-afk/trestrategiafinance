@@ -73,6 +73,9 @@ export function detectDocType(text: string): DocType {
   if (/Documento de Arrecada[çc][ãa]o do Simples Nacional|Composi[çc][ãa]o do DAS|C[óo]digo de Barras|DAS\s*-\s*Documento de Arrecada/i.test(text)) {
     return "das";
   }
+  if (/Recibo\s+de\s+(Entrega|Transmiss[ãa]o)|Comprovante\s+de\s+Transmiss[ãa]o|N[úu]mero\s+da\s+Declara[çc][ãa]o/i.test(text)) {
+    return "recibo";
+  }
   return "recibo";
 }
 
@@ -152,6 +155,17 @@ export function extractDasVencimento(text: string): string | null {
 export function extractCnpj(text: string): string | null {
   const m = text.match(/(\d{2}\.\d{3}\.\d{3}\/\d{4}-\d{2})/);
   return m ? m[1].replace(/\D/g, "") : null;
+}
+
+export function extractCompetencia(text: string): string | null {
+  const normalized = normalizeText(text);
+  const m1 = normalized.match(/Per[ií]odo\s+de\s+Apura[çc][ãa]o[:\s]*(\d{2})\/(\d{2})\/(\d{4})/i);
+  if (m1) return `${m1[3]}-${m1[2]}-01`;
+  const m2 = normalized.match(/Per[ií]odo\s+de\s+Apura[çc][ãa]o[:\s]*(\d{2})\/(\d{4})/i);
+  if (m2) return `${m2[2]}-${m2[1]}-01`;
+  const m3 = normalized.match(/PA[:\s]*(\d{2})\/(\d{4})/i);
+  if (m3) return `${m3[2]}-${m3[1]}-01`;
+  return null;
 }
 
 export function formatCnpj(c: string): string {
