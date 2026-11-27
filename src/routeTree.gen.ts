@@ -9,51 +9,36 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
-import { Route as LoginRouteImport } from './routes/login'
-import { Route as AppRouteImport } from './routes/_app'
 import { Route as IndexRouteImport } from './routes/index'
-import { Route as AppUploadRouteImport } from './routes/_app.upload'
-import { Route as AppTarefasRouteImport } from './routes/_app.tarefas'
-import { Route as AppEmpresasRouteImport } from './routes/_app.empresas'
-import { Route as AppDashboardRouteImport } from './routes/_app.dashboard'
-import { Route as AppConfiguracoesRouteImport } from './routes/_app.configuracoes'
+import { Route as AppRouteImport } from './routes/_app'
+import { Route as LoginRouteImport } from './routes/login'
 import { Route as AppApuracoesRouteImport } from './routes/_app.apuracoes'
+import { Route as AppConfiguracoesRouteImport } from './routes/_app.configuracoes'
+import { Route as AppDashboardRouteImport } from './routes/_app.dashboard'
+import { Route as AppEmpresasRouteImport } from './routes/_app.empresas'
+import { Route as AppTarefasRouteImport } from './routes/_app.tarefas'
+import { Route as AppUploadRouteImport } from './routes/_app.upload'
+import { Route as AppRelatoriosIdRouteImport } from './routes/_app.relatorios.$id'
 import { Route as AppTarefasIndexRouteImport } from './routes/_app.tarefas.index'
 import { Route as AppTarefasRecorrentesRouteImport } from './routes/_app.tarefas.recorrentes'
-import { Route as AppRelatoriosIdRouteImport } from './routes/_app.relatorios.$id'
 
-const LoginRoute = LoginRouteImport.update({
-  id: '/login',
-  path: '/login',
+const IndexRoute = IndexRouteImport.update({
+  id: '/',
+  path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AppRoute = AppRouteImport.update({
   id: '/_app',
   getParentRoute: () => rootRouteImport,
 } as any)
-const IndexRoute = IndexRouteImport.update({
-  id: '/',
-  path: '/',
+const LoginRoute = LoginRouteImport.update({
+  id: '/login',
+  path: '/login',
   getParentRoute: () => rootRouteImport,
 } as any)
-const AppUploadRoute = AppUploadRouteImport.update({
-  id: '/upload',
-  path: '/upload',
-  getParentRoute: () => AppRoute,
-} as any)
-const AppTarefasRoute = AppTarefasRouteImport.update({
-  id: '/tarefas',
-  path: '/tarefas',
-  getParentRoute: () => AppRoute,
-} as any)
-const AppEmpresasRoute = AppEmpresasRouteImport.update({
-  id: '/empresas',
-  path: '/empresas',
-  getParentRoute: () => AppRoute,
-} as any)
-const AppDashboardRoute = AppDashboardRouteImport.update({
-  id: '/dashboard',
-  path: '/dashboard',
+const AppApuracoesRoute = AppApuracoesRouteImport.update({
+  id: '/apuracoes',
+  path: '/apuracoes',
   getParentRoute: () => AppRoute,
 } as any)
 const AppConfiguracoesRoute = AppConfiguracoesRouteImport.update({
@@ -61,9 +46,29 @@ const AppConfiguracoesRoute = AppConfiguracoesRouteImport.update({
   path: '/configuracoes',
   getParentRoute: () => AppRoute,
 } as any)
-const AppApuracoesRoute = AppApuracoesRouteImport.update({
-  id: '/apuracoes',
-  path: '/apuracoes',
+const AppDashboardRoute = AppDashboardRouteImport.update({
+  id: '/dashboard',
+  path: '/dashboard',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppEmpresasRoute = AppEmpresasRouteImport.update({
+  id: '/empresas',
+  path: '/empresas',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppTarefasRoute = AppTarefasRouteImport.update({
+  id: '/tarefas',
+  path: '/tarefas',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppUploadRoute = AppUploadRouteImport.update({
+  id: '/upload',
+  path: '/upload',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppRelatoriosIdRoute = AppRelatoriosIdRouteImport.update({
+  id: '/relatorios/$id',
+  path: '/relatorios/$id',
   getParentRoute: () => AppRoute,
 } as any)
 const AppTarefasIndexRoute = AppTarefasIndexRouteImport.update({
@@ -75,11 +80,6 @@ const AppTarefasRecorrentesRoute = AppTarefasRecorrentesRouteImport.update({
   id: '/recorrentes',
   path: '/recorrentes',
   getParentRoute: () => AppTarefasRoute,
-} as any)
-const AppRelatoriosIdRoute = AppRelatoriosIdRouteImport.update({
-  id: '/relatorios/$id',
-  path: '/relatorios/$id',
-  getParentRoute: () => AppRoute,
 } as any)
 
 export interface FileRoutesByFullPath {
@@ -172,11 +172,11 @@ export interface RootRouteChildren {
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
-    '/login': {
-      id: '/login'
-      path: '/login'
-      fullPath: '/login'
-      preLoaderRoute: typeof LoginRouteImport
+    '/': {
+      id: '/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_app': {
@@ -186,39 +186,18 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/': {
-      id: '/'
-      path: '/'
-      fullPath: '/'
-      preLoaderRoute: typeof IndexRouteImport
+    '/login': {
+      id: '/login'
+      path: '/login'
+      fullPath: '/login'
+      preLoaderRoute: typeof LoginRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/_app/upload': {
-      id: '/_app/upload'
-      path: '/upload'
-      fullPath: '/upload'
-      preLoaderRoute: typeof AppUploadRouteImport
-      parentRoute: typeof AppRoute
-    }
-    '/_app/tarefas': {
-      id: '/_app/tarefas'
-      path: '/tarefas'
-      fullPath: '/tarefas'
-      preLoaderRoute: typeof AppTarefasRouteImport
-      parentRoute: typeof AppRoute
-    }
-    '/_app/empresas': {
-      id: '/_app/empresas'
-      path: '/empresas'
-      fullPath: '/empresas'
-      preLoaderRoute: typeof AppEmpresasRouteImport
-      parentRoute: typeof AppRoute
-    }
-    '/_app/dashboard': {
-      id: '/_app/dashboard'
-      path: '/dashboard'
-      fullPath: '/dashboard'
-      preLoaderRoute: typeof AppDashboardRouteImport
+    '/_app/apuracoes': {
+      id: '/_app/apuracoes'
+      path: '/apuracoes'
+      fullPath: '/apuracoes'
+      preLoaderRoute: typeof AppApuracoesRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/configuracoes': {
@@ -228,11 +207,39 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppConfiguracoesRouteImport
       parentRoute: typeof AppRoute
     }
-    '/_app/apuracoes': {
-      id: '/_app/apuracoes'
-      path: '/apuracoes'
-      fullPath: '/apuracoes'
-      preLoaderRoute: typeof AppApuracoesRouteImport
+    '/_app/dashboard': {
+      id: '/_app/dashboard'
+      path: '/dashboard'
+      fullPath: '/dashboard'
+      preLoaderRoute: typeof AppDashboardRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/empresas': {
+      id: '/_app/empresas'
+      path: '/empresas'
+      fullPath: '/empresas'
+      preLoaderRoute: typeof AppEmpresasRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/tarefas': {
+      id: '/_app/tarefas'
+      path: '/tarefas'
+      fullPath: '/tarefas'
+      preLoaderRoute: typeof AppTarefasRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/upload': {
+      id: '/_app/upload'
+      path: '/upload'
+      fullPath: '/upload'
+      preLoaderRoute: typeof AppUploadRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/relatorios/$id': {
+      id: '/_app/relatorios/$id'
+      path: '/relatorios/$id'
+      fullPath: '/relatorios/$id'
+      preLoaderRoute: typeof AppRelatoriosIdRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/tarefas/': {
@@ -248,13 +255,6 @@ declare module '@tanstack/react-router' {
       fullPath: '/tarefas/recorrentes'
       preLoaderRoute: typeof AppTarefasRecorrentesRouteImport
       parentRoute: typeof AppTarefasRoute
-    }
-    '/_app/relatorios/$id': {
-      id: '/_app/relatorios/$id'
-      path: '/relatorios/$id'
-      fullPath: '/relatorios/$id'
-      preLoaderRoute: typeof AppRelatoriosIdRouteImport
-      parentRoute: typeof AppRoute
     }
   }
 }
