@@ -32,3 +32,13 @@ export const cnpjFormat = (v: string) => {
     .replace(/\.(\d{3})(\d)/, ".$1/$2")
     .replace(/(\d{4})(\d)/, "$1-$2");
 };
+
+/** Formats the document's stored competence, never the report generation date. */
+export const competenciaLabel = (competencia: string) => {
+  const iso = /^(\d{4})-(\d{2})(?:-\d{2})?$/.exec(competencia.trim());
+  const interval = /^(\d{2})\/(\d{2})\/(\d{4})(?:\s+a\s+\d{2}\/\d{2}\/\d{4})?$/.exec(competencia.trim());
+  const year = iso?.[1] ?? interval?.[3];
+  const month = iso?.[2] ?? interval?.[2];
+  if (!year || !month || Number(month) < 1 || Number(month) > 12) return competencia;
+  return `${monthLabel(new Date(Number(year), Number(month) - 1, 1))}/${year}`;
+};

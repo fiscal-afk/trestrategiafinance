@@ -1,5 +1,5 @@
 import { Document, Page, View, Text, Image, StyleSheet, Font } from "@react-pdf/renderer";
-import { brl, pct, ptDate, competenciaRange } from "@/lib/format";
+import { brl, pct, ptDate, competenciaLabel, cnpjFormat } from "@/lib/format";
 import { buildInsights, type ReportInput } from "@/lib/report-insights";
 import logoWhite from "@/assets/tr-logo-white.jpeg.asset.json";
 import logoBlack from "@/assets/tr-logo.asset.json";
@@ -29,8 +29,7 @@ const s = StyleSheet.create({
   page: { fontFamily: "Inter", fontSize: 9.5, color: BLACK, backgroundColor: WHITE },
 
   hero: { backgroundColor: BLACK, paddingHorizontal: 36, paddingTop: 30, paddingBottom: 28, flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start" },
-  heroEyebrow: { fontSize: 7.5, letterSpacing: 2.4, color: "#b3b3b3", textTransform: "uppercase", fontWeight: 600 },
-  heroTitle: { fontSize: 24, color: WHITE, marginTop: 12, fontWeight: 700, lineHeight: 1.15 },
+  heroTitle: { fontSize: 24, color: WHITE, fontWeight: 700, lineHeight: 1.15 },
   heroMeta: { fontSize: 9, color: "#cccccc", marginTop: 10 },
   heroLogo: { width: 108, height: 42, objectFit: "contain" },
 
@@ -119,10 +118,9 @@ export function ReportPDF({ rel, origin }: ReportPDFProps) {
         {/* HERO */}
         <View style={s.hero}>
           <View style={{ flex: 1, paddingRight: 16 }}>
-            <Text style={s.heroEyebrow}>Relatório Gerencial · Simples Nacional</Text>
             <Text style={s.heroTitle}>{razao}</Text>
-            <Text style={s.heroMeta}>Competência: {competenciaRange(rel.competencia)}</Text>
-            {rel.empresas.cnpj ? <Text style={s.heroMeta}>CNPJ: {rel.empresas.cnpj}</Text> : null}
+            <Text style={s.heroMeta}>Competência: {competenciaLabel(rel.competencia)}</Text>
+            {rel.empresas.cnpj ? <Text style={s.heroMeta}>CNPJ: {cnpjFormat(rel.empresas.cnpj)}</Text> : null}
           </View>
           <Image style={s.heroLogo} src={abs(origin, logoWhite.url)} />
         </View>
