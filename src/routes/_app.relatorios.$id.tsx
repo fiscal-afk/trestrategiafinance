@@ -3,7 +3,7 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
-import { ArrowLeft, Download, Loader2, FileText } from "lucide-react";
+import { ArrowLeft, Download, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { brl, pct, ptDate, competenciaRange } from "@/lib/format";
 import { TrLogo } from "@/components/TrLogo";
@@ -130,12 +130,10 @@ function ReportPage() {
           {/* RBT12 */}
           <section>
             <SectionTitle>Faturamento Acumulado · RBT12</SectionTitle>
-            <div className="grid sm:grid-cols-3 gap-3">
+            <div className="grid sm:grid-cols-2 gap-3">
               <Kpi label="Receita do mês" value={brl(fm)} />
               <Kpi label="Receita acumulada 12 meses" value={fa == null ? "Não informado" : brl(fa)} />
-              <Kpi label="Participação na base de cálculo" value={insights.participacao == null ? "Não informado" : pct(insights.participacao)} />
             </div>
-            <p className="text-sm text-muted-foreground mt-3 leading-relaxed">{insights.rbt12Texto}</p>
           </section>
 
           {/* COMPARAÇÃO MENSAL */}
@@ -148,32 +146,6 @@ function ReportPage() {
               <BarCol label={insights.mesAtual} value={fm} max={maxBar} dark />
             </div>
             <p className="text-sm text-muted-foreground mt-3 leading-relaxed">{insights.comparacaoTexto}</p>
-          </section>
-
-          {/* GUIA DAS */}
-          <section>
-            <SectionTitle>Guia DAS · Situação</SectionTitle>
-            <div className="border border-foreground p-5">
-              <div className="grid sm:grid-cols-4 gap-4">
-                <Kv k="Competência" v={insights.mesAtual} />
-                <Kv k="Valor" v={relatorio.imposto == null ? "Não informado" : brl(relatorio.imposto)} />
-                <Kv k="Vencimento" v={relatorio.vencimento ? ptDate(relatorio.vencimento) : "Não informado"} />
-                <Kv k="Situação" v={insights.vencimento.detalhe} />
-              </div>
-              <p className="text-sm text-muted-foreground mt-4 leading-relaxed">{insights.dasTexto}</p>
-              {dasDoc ? (
-                <div className="mt-5 inline-flex items-center gap-2 bg-foreground text-background text-xs font-semibold tracking-[0.15em] px-5 py-3">
-                  <FileText className="h-4 w-4" /> ACESSAR GUIA DAS
-                </div>
-              ) : (
-                <p className="text-xs text-muted-foreground mt-5">A guia DAS não foi disponibilizada nos documentos enviados.</p>
-              )}
-            </div>
-            {dasDoc ? (
-              <p className="text-xs text-muted-foreground mt-2 no-print">
-                No PDF final, este botão leva diretamente à página da guia DAS anexada.
-              </p>
-            ) : null}
           </section>
         </div>
 
@@ -210,15 +182,6 @@ function Kpi({ label, value }: { label: string; value: string }) {
     <div className="bg-muted p-4">
       <p className="text-[10px] uppercase tracking-wider font-semibold text-muted-foreground">{label}</p>
       <p className="text-xl font-semibold mt-2">{value}</p>
-    </div>
-  );
-}
-
-function Kv({ k, v }: { k: string; v: string }) {
-  return (
-    <div>
-      <p className="text-[10px] uppercase tracking-wider font-semibold text-muted-foreground">{k}</p>
-      <p className="text-base font-semibold mt-1">{v}</p>
     </div>
   );
 }
