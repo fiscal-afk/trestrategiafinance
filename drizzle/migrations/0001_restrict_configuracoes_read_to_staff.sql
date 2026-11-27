@@ -1,0 +1,1 @@
+DROP POLICY "auth read config" ON public.configuracoes;

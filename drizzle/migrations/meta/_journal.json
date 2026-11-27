@@ -8,6 +8,13 @@
       "when": 1795719626844,
       "tag": "0000_create_apuracoes_fiscais",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1795805349041,
+      "tag": "0001_restrict_configuracoes_read_to_staff",
+      "breakpoints": true
     }
   ]
 }
